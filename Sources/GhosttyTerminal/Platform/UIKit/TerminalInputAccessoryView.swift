@@ -27,6 +27,7 @@
         private var blurTopConstraint: NSLayoutConstraint?
         private var blurBottomConstraint: NSLayoutConstraint?
 
+        private lazy var fullscreenButton = makeFullscreenButton()
         private lazy var escapeButton = makeKeyButton(
             title: "Escape",
             systemImage: "escape",
@@ -122,6 +123,7 @@
             let altActivation = terminalView?.stickyModifiers.alt ?? .inactive
             let commandActivation = terminalView?.stickyModifiers.command ?? .inactive
 
+            fullscreenButton.applyRegularStyle(style)
             escapeButton.applyRegularStyle(style)
             tabButton.applyRegularStyle(style)
             leftButton.applyRegularStyle(style)
@@ -189,6 +191,8 @@
             ])
 
             addArrangedViews([
+                fullscreenButton,
+                makeDivider(),
                 escapeButton,
                 ctrlButton,
                 altButton,
@@ -263,6 +267,22 @@
             return button
         }
 
+        private func makeFullscreenButton() -> AccessoryButton {
+            let button = AccessoryButton(size: buttonSize) { [weak terminalView] in
+                guard let terminalView else { return }
+                NotificationCenter.default.post(
+                    name: Self.fullscreenNotificationName,
+                    object: terminalView
+                )
+            }
+            button.accessibilityLabel = "Toggle fullscreen"
+            button.setImage(
+                UIImage(systemName: "arrow.up.left.and.arrow.down.right"),
+                for: .normal
+            )
+            return button
+        }
+
         private var preferredHeight: CGFloat {
             Self.preferredHeight(for: barHeight)
         }
@@ -320,6 +340,9 @@
         }
 
         private static let symbols = ["|", "/", "~", "-", "_", "`", "'", "\""]
+        private static let fullscreenNotificationName = Notification.Name(
+            "RemodexTerminalAccessoryFullscreenRequested"
+        )
     }
 
     private final class AccessoryButton: UIButton {

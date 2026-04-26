@@ -25,11 +25,7 @@
             #else
                 pendingKeyboardDismissOnTouchEnd = false
                 touchDidScrollDuringCurrentTouch = false
-                if softwareKeyboardVisible {
-                    pendingKeyboardDismissOnTouchEnd = true
-                } else {
-                    becomeFirstResponder()
-                }
+                becomeFirstResponder()
             #endif
         }
 
@@ -55,9 +51,6 @@
                 }
             #endif
             #if !targetEnvironment(macCatalyst)
-                if pendingKeyboardDismissOnTouchEnd, !touchDidScrollDuringCurrentTouch {
-                    resignFirstResponder()
-                }
                 pendingKeyboardDismissOnTouchEnd = false
                 touchDidScrollDuringCurrentTouch = false
             #endif

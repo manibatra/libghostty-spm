@@ -45,6 +45,18 @@
 
             markedTextState.clear()
             view.surface?.preedit("")
+            if let data = directInputDataForLineBreaks(in: text),
+               case let .inMemory(session) = view.configuration.backend
+            {
+                session.sendInput(data)
+                view.refreshInputAccessoryContent()
+
+                if shouldNotifySelectionChange {
+                    view.inputDelegate?.selectionDidChange(view)
+                }
+                view.inputDelegate?.textDidChange(view)
+                return
+            }
             #if !targetEnvironment(macCatalyst)
                 if applyingStickyModifiers {
                     _ = view.handleStickyCommittedText(text)
@@ -129,6 +141,18 @@
             markedTextState.clear()
             view.surface?.preedit("")
             if let committedText, !committedText.isEmpty {
+                if let data = directInputDataForLineBreaks(in: committedText),
+                   case let .inMemory(session) = view.configuration.backend
+                {
+                    session.sendInput(data)
+                    view.refreshInputAccessoryContent()
+
+                    if shouldNotifySelectionChange {
+                        view.inputDelegate?.selectionDidChange(view)
+                    }
+                    view.inputDelegate?.textDidChange(view)
+                    return
+                }
                 #if !targetEnvironment(macCatalyst)
                     if applyingStickyModifiers {
                         _ = view.handleStickyCommittedText(committedText)
@@ -237,6 +261,41 @@
             let location = min(max(range.location, 0), length)
             let end = min(max(range.location + range.length, location), length)
             return NSRange(location: location, length: end - location)
+        }
+
+        private func directInputDataForLineBreaks(in text: String) -> Data? {
+            guard text.unicodeScalars.contains(where: isTerminalLineBreak) else {
+                return nil
+            }
+
+            var data = Data()
+            var previousWasCarriageReturn = false
+            for scalar in text.unicodeScalars {
+                if scalar.value == 0x0D {
+                    data.append(0x0D)
+                    previousWasCarriageReturn = true
+                } else if scalar.value == 0x0A {
+                    if !previousWasCarriageReturn {
+                        data.append(0x0D)
+                    }
+                    previousWasCarriageReturn = false
+                } else if isTerminalLineBreak(scalar) {
+                    data.append(0x0D)
+                    previousWasCarriageReturn = false
+                } else {
+                    data.append(contentsOf: String(scalar).utf8)
+                    previousWasCarriageReturn = false
+                }
+            }
+
+            return data
+        }
+
+        private func isTerminalLineBreak(_ scalar: UnicodeScalar) -> Bool {
+            scalar.value == 0x0A
+                || scalar.value == 0x0D
+                || scalar.value == 0x2028
+                || scalar.value == 0x2029
         }
 
         private func notifySelectionWillChange() {
